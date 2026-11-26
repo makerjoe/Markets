@@ -1,0 +1,157 @@
+/* ═══════════════════════════════════════════════════════════════
+   DynArticles — Tailwind CSS + Custom Overrides
+   Tailwind loaded via CDN in coldocs.html
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ── Custom scrollbar ── */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: #0f1117; }
+::-webkit-scrollbar-thumb { background: #333; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #555; }
+
+/* ── Transitions ── */
+.view { display: none; }
+.view.active { display: block; }
+
+/* ── Toast ── */
+.toast {
+  position: fixed;
+  bottom: 1.5rem;
+  right: 1.5rem;
+  padding: 0.7rem 1.2rem;
+  border-radius: 10px;
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 500;
+  z-index: 200;
+  animation: slideIn 0.3s ease-out;
+  backdrop-filter: blur(10px);
+}
+.toast-success { background: rgba(22, 163, 74, 0.9); border: 1px solid rgba(34, 197, 94, 0.3); }
+.toast-error { background: rgba(220, 38, 38, 0.9); border: 1px solid rgba(239, 68, 68, 0.3); }
+@keyframes slideIn {
+  from { transform: translateY(20px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+.hidden { display: none !important; }
+
+/* ── Field editor (schema modal) ── */
+.field-editor-item {
+  background: #0f1117;
+  border: 1px solid #1e293b;
+  border-radius: 10px;
+  padding: 0.8rem;
+  margin-bottom: 0.6rem;
+  transition: border-color 0.2s;
+}
+.field-editor-item:hover {
+  border-color: #334155;
+}
+.field-editor-row {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.field-editor-row .form-group {
+  margin-bottom: 0;
+  flex: 1;
+  min-width: 100px;
+}
+.field-editor-row .form-group label {
+  font-size: 0.72rem;
+  color: #94a3b8;
+}
+.field-editor-row select,
+.field-editor-row input {
+  font-size: 0.82rem;
+  padding: 0.4rem 0.5rem;
+}
+.field-editor-row .btn-remove-field {
+  background: none;
+  border: none;
+  color: #64748b;
+  cursor: pointer;
+  font-size: 1.1rem;
+  padding: 0 0.3rem;
+  transition: color 0.2s;
+}
+.field-editor-row .btn-remove-field:hover { color: #ef4444; }
+
+.field-editor-opts {
+  margin-top: 0.4rem;
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.field-editor-opts label {
+  font-size: 0.75rem;
+  color: #94a3b8;
+}
+.field-editor-opts input[type="text"],
+.field-editor-opts input[type="number"] {
+  width: 60px;
+  padding: 0.25rem 0.4rem;
+  background: #0f1117;
+  border: 1px solid #1e293b;
+  border-radius: 6px;
+  color: #e2e8f0;
+  font-size: 0.78rem;
+  transition: border-color 0.2s;
+}
+.field-editor-opts input:focus {
+  outline: none;
+  border-color: #4f8cff;
+}
+.field-editor-opts select {
+  padding: 0.25rem 0.4rem;
+  background: #0f1117;
+  border: 1px solid #1e293b;
+  border-radius: 6px;
+  color: #e2e8f0;
+  font-size: 0.78rem;
+}
+
+.field-error {
+  font-size: 0.75rem;
+  color: #ef4444;
+  margin-top: 0.2rem;
+  display: none;
+}
+input.invalid,
+select.invalid {
+  border-color: #ef4444 !important;
+}
+
+/* ── Glass morphism effect for modals ── */
+.modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+}
+
+/* ── Sidebar hover glow ── */
+.sidebar-glow {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: radial-gradient(circle at 50% 0%, rgba(79, 140, 255, 0.08), transparent 70%);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+#sidebar:hover .sidebar-glow {
+  opacity: 1;
+}
