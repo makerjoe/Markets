@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Colecciones & Docs - Admin</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        surface: {
+                            DEFAULT: '#0f1117',
+                            50: '#14161f',
+                            100: '#1a1d2e',
+                            200: '#1c1f2e',
+                            300: '#222',
+                            400: '#333',
+                            500: '#444',
+                        },
+                        accent: {
+                            DEFAULT: '#4f8cff',
+                            hover: '#3a7aef',
+                            light: '#6ba3ff',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'Segoe UI', 'system-ui', 'sans-serif'],
+                    },
+                    spacing: {
+                        '18': '4.5rem',
+                        '72': '18rem',
+                        '84': '21rem',
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        /* Mobile optimizations (unificado con IARental) */
+        body {
+            overscroll-behavior: contain;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        /* Safe area for mobile devices */
+        @supports (padding: max(env(safe-area-inset-top), 0px)) {
+            body {
+                padding-left: max(0px, env(safe-area-inset-left));
+                padding-right: max(0px, env(safe-area-inset-right));
+                padding-top: max(0px, env(safe-area-inset-top));
+                padding-bottom: max(0px, env(safe-area-inset-bottom));
+            }
+        }
+
+        /* Touch-friendly buttons */
+        button, a {
+            min-height: 44px; /* Apple recommended minimum tap target */
+            min-width: 44px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0.5rem 1rem;
+        }
+
+        /* Mobile modal optimizations */
+        .modal {
+            padding: 1rem;
+            padding-bottom: max(1rem, env(safe-area-inset-bottom));
+        }
+
+        .modal-content {
+            max-height: 90vh;
+            max-height: 90dvh;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        /* Enhanced form inputs for mobile */
+        input, select, textarea {
+            font-size: 16px; /* Prevents iOS zoom on focus */
+            padding: 0.75rem 1rem;
+            border-radius: 0.75rem;
+            min-height: 44px;
+        }
+
+        /* Sidebar */
+        #sidebar { transition: transform .25s ease; }
+        @media (min-width: 768px) { #sidebar { transform: translateX(0) !important; } }
+        #sidebar.active { transform: translateX(0) !important; }
+        select option { background: #1c1f2e; }
+
+        /* Tablas: tintes por estado */
+        .bg-completado { background-color: rgba(34, 197, 94, 0.08); }
+        .bg-cancelado { background-color: rgba(239, 68, 68, 0.08); }
+
+        /* Focus states for accessibility */
+        button:focus, input:focus, select:focus, textarea:focus {
+            outline: 2px solid #4f8cff;
+            outline-offset: 2px;
+        }
+
+        /* Loading states */
+        .mobile-loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 200px;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        /* Modal como bottom-sheet en móvil */
+        @media (max-width: 640px) {
+            .modal {
+                align-items: flex-end;
+                padding: 0;
+            }
+            .modal > div {
+                border-radius: 1.25rem 1.25rem 0 0 !important;
+                padding-bottom: max(1rem, env(safe-area-inset-bottom));
+            }
+        }
+    </style>
+</head>
+<body class="bg-surface text-slate-200 font-sans flex min-h-screen antialiased">
+
+    <!-- ═══ MOBILE HEADER ═══ -->
+    <header class="md:hidden fixed top-0 left-0 right-0 bg-surface-50 border-b border-surface-300 px-4 py-3 flex items-center z-30">
+        <button id="mobile-menu-toggle" class="text-slate-200 hover:text-white transition-colors p-2 -ml-2">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+            </svg>
+        </button>
+        <h1 class="text-lg font-bold text-white flex-1 ml-3 flex items-center gap-2">
+            <span class="text-xl">📁</span>
+            <span class="bg-gradient-to-r from-accent to-blue-400 bg-clip-text text-transparent">Colecciones & Docs</span>
+        </h1>
+        <button id="mobile-refresh" class="text-slate-400 hover:text-white transition-colors p-2">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+            </svg>
+        </button>
+    </header>
+
+    <!-- ═══ SIDEBAR ═══ -->
+    <aside id="sidebar" class="w-64 bg-surface-50 border-r border-surface-300 fixed h-screen flex flex-col z-40 shadow-xl shadow-black/20 -translate-x-full">
+        <div class="px-5 py-4 border-b border-surface-300">
+            <h1 class="text-lg font-black text-transparent bg-clip-text bg-gradient-to-r from-accent to-blue-400 italic tracking-tighter flex items-center gap-2">
+                <span class="text-xl">📁</span> COLECCIONES & DOCS
+            </h1>
+        </div>
+        <nav class="flex-1 py-2 overflow-y-auto">
+            <a href="#" data-view="dashboard" class="nav-item border-l-2 border-l-transparent flex items-center gap-3 px-4 py-2.5 text-slate-400 text-sm font-medium transition-all duration-200 hover:bg-surface-200 hover:text-slate-200">
+                <span class="text-base">📊</span> Dashboard
+            </a>
+            <a href="#" data-view="collections" class="nav-item border-l-2 border-l-transparent flex items-center gap-3 px-4 py-2.5 text-slate-400 text-sm font-medium transition-all duration-200 hover:bg-surface-200 hover:text-slate-200">
+                <span class="text-base">📂</span> Gestionar
+                <span id="nav-collection-count" class="badge ml-auto bg-surface-300 text-slate-500 text-xs px-2 py-0.5 rounded-full">0</span>
+            </a>
+            <a href="#" data-view="documents" class="nav-item border-l-2 border-l-transparent flex items-center gap-3 px-4 py-2.5 text-slate-400 text-sm font-medium transition-all duration-200 hover:bg-surface-200 hover:text-slate-200">
+                <span class="text-base">📄</span> Documentos
+                <span id="nav-document-count" class="badge ml-auto bg-surface-300 text-slate-500 text-xs px-2 py-0.5 rounded-full">0</span>
+            </a>
+            <div class="px-4 pt-3 pb-1 text-[10px] uppercase tracking-widest text-slate-600 font-bold">Colecciones</div>
+            <div id="sidebar-cols"><!-- Populated by JS: links por colección con contador --></div>
+        </nav>
+        <div class="px-4 py-3 border-t border-surface-300">
+            <button onclick="location.reload()" class="w-full text-left px-3 py-2 rounded-lg bg-surface-200 hover:bg-surface-300 text-slate-300 text-xs font-semibold transition-colors">🔄 Refrescar Datos</button>
+        </div>
+    </aside>
+
+    <!-- ═══ MAIN ═══ -->
+    <main class="flex-1 md:ml-64 p-4 md:p-6 pt-16 md:pt-6 min-h-screen pb-24">
+        <!-- Loading Screen -->
+        <div id="loading-screen" class="fixed inset-0 bg-surface z-50 flex items-center justify-center">
+            <div class="text-center">
+                <div class="w-16 h-16 border-4 border-accent border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+                <h2 class="text-xl font-semibold text-white mb-2">Cargando...</h2>
+                <p class="text-slate-400">Sincronizando con Firestore</p>
+            </div>
+        </div>
+
+        <!-- ── DASHBOARD ── -->
+        <section id="view-dashboard" class="view active">
+            <div class="mb-6">
+                <h2 class="text-2xl font-bold text-white mb-1">Dashboard</h2>
+                <p class="text-slate-500 text-sm">Resumen general de tu sistema</p>
+            </div>
+            <div id="dashboard-stats" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8"></div>
+            <h3 class="text-sm font-semibold text-slate-400 uppercase tracking-wider mb-4">Colecciones Disponibles</h3>
+            <div id="dashboard-collections" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+        </section>
+
+        <!-- ── COLLECTIONS CRUD ── -->
+        <section id="view-collections" class="view">
+            <div class="flex justify-between items-center mb-5 flex-wrap gap-3">
+                <div>
+                    <h2 class="text-2xl font-bold text-white mb-1">Gestionar Colecciones</h2>
+                    <p class="text-slate-500 text-sm">Creá y administrá las estructuras de datos</p>
+                </div>
+                <button class="bg-accent hover:bg-accent-hover text-white font-semibold px-5 py-2.5 rounded-xl transition-all duration-200 shadow-lg shadow-accent/20 hover:shadow-accent/30 text-sm" onclick="openCollectionModal()">
+                    + Nueva Colección
+                </button>
+            </div>
+            <div id="collection-list" class="grid gap-3"></div>
+        </section>
+
+        <!-- ── DOCUMENTS (TABLAS) ── -->
+        <section id="view-documents" class="view">
+            <div class="mb-4">
+                <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
+                    <div>
+                        <h2 class="text-2xl font-bold text-white">Documentos</h2>
+                        <p class="text-slate-500 text-sm">Datos de tus colecciones</p>
+                    </div>
+                    <div class="flex flex-col gap-2.5 w-full sm:flex-row sm:items-center">
+                        <select id="document-collection-filter" onchange="filterDocumentsByCollection()" class="bg-surface-50 border border-surface-300 rounded-xl px-3 py-3 text-slate-300 text-sm focus:outline-none focus:border-accent transition-colors min-h-[44px] w-full sm:w-auto">
+                            <option value="">Todas las colecciones</option>
+                        </select>
+                        <div class="flex gap-2.5 w-full sm:w-auto">
+                            <button class="bg-emerald-600 hover:bg-emerald-500 text-white font-medium px-4 py-3 rounded-xl transition-all duration-200 text-sm min-h-[44px] flex-1 sm:flex-none" id="btn-clone-detail" onclick="cloneLastDetail()" style="display:none">
+                                📋 Clonar Último
+                            </button>
+                            <button class="bg-accent hover:bg-accent-hover text-white font-semibold px-5 py-3 rounded-xl transition-all duration-200 shadow-lg shadow-accent/20 text-sm min-h-[44px] flex-1 sm:flex-none" id="btn-new-document" onclick="openDocumentModalFromButton()">
+                                ＋ Nuevo
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <input type="text" id="search-document" placeholder="Buscar documentos..." oninput="filtrarTablaDocs()" class="w-full px-3 py-3 bg-surface-50 border border-surface-300 rounded-xl text-slate-300 focus:outline-none focus:border-accent transition-colors min-h-[44px]">
+            </div>
+            <div id="document-table-wrap" class="bg-surface-50 rounded-xl border border-surface-300 p-4 overflow-x-auto"></div>
+        </section>
+    </main>
+
+    <!-- ═══ TOOLBAR INFERIOR (MÓVIL) ═══ -->
+    <div class="md:hidden fixed bottom-0 left-0 right-0 bg-surface-50 border-t border-surface-300 px-4 py-2 z-30">
+        <div class="flex justify-around max-w-md mx-auto">
+            <button class="toolbar-btn flex flex-col items-center text-slate-400 active" onclick="goToView('dashboard')">
+                <span class="text-lg">📊</span>
+                <span class="text-xs mt-0.5">Inicio</span>
+            </button>
+            <button class="toolbar-btn flex flex-col items-center text-slate-400" onclick="goToView('collections')">
+                <span class="text-lg">📂</span>
+                <span class="text-xs mt-0.5">Colecciones</span>
+            </button>
+            <button class="toolbar-btn flex flex-col items-center text-slate-400" onclick="goToView('documents')">
+                <span class="text-lg">📄</span>
+                <span class="text-xs mt-0.5">Documentos</span>
+            </button>
+            <button class="toolbar-btn flex flex-col items-center text-slate-400" onclick="openCollectionModal()">
+                <span class="text-lg">+📁</span>
+                <span class="text-xs mt-0.5">Crear</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- ═══ MODAL: COLLECTION (mobile bottom-sheet) ═══ -->
+    <div id="modal-collection" class="modal hidden">
+        <div class="bg-surface-100 border border-surface-400 w-full max-w-2xl max-h-[92dvh] overflow-y-auto shadow-2xl shadow-black/40 rounded-t-2xl sm:rounded-2xl sm:max-h-[88vh] mt-auto sm:mt-0 sm:mb-0">
+            <div class="flex justify-between items-center px-5 py-4 border-b border-surface-300 sticky top-0 bg-surface-100 z-10">
+                <h3 id="modal-collection-title" class="text-lg font-bold text-white">Nueva Colección</h3>
+                <button class="text-slate-500 hover:text-white transition-colors text-2xl leading-none min-h-[44px] min-w-[44px]" onclick="closeCollectionModal()">&times;</button>
+            </div>
+            <div class="px-5 py-5 max-h-[60dvh] overflow-y-auto">
+                <div class="flex flex-col sm:flex-row gap-3">
+                    <div class="flex-[2] mb-4">
+                        <label class="block text-slate-400 text-xs font-semibold mb-1">Nombre <span class="text-red-500">*</span></label>
+                        <input type="text" id="collection-name" placeholder="ej: Clientes, Productos..." class="w-full px-3 py-3 bg-surface border border-surface-300 rounded-xl text-slate-200 text-sm focus:outline-none focus:border-accent transition-colors min-h-[44px]">
+                    </div>
+                    <div class="flex-1 mb-4">
+                        <label class="block text-slate-400 text-xs font-semibold mb-1">Ícono</label>
+                        <input type="text" id="collection-icon" placeholder="ej: 📋" maxlength="4" class="w-full px-3 py-3 bg-surface border border-surface-300 rounded-xl text-slate-200 text-sm focus:outline-none focus:border-accent transition-colors min-h-[44px]">
+                    </div>
+                </div>
+                <div class="mb-4">
+                    <label class="block text-slate-400 text-xs font-semibold mb-1">Descripción</label>
+                    <input type="text" id="collection-desc" placeholder="Descripción de la colección" class="w-full px-3 py-3 bg-surface border border-surface-300 rounded-xl text-slate-200 text-sm focus:outline-none focus:border-accent transition-colors min-h-[44px]">
+                </div>
+                <div class="mb-4">
+                    <label class="block text-slate-400 text-xs font-semibold mb-1">Complejidad</label>
+                    <select id="collection-complexity" class="w-full px-3 py-3 bg-surface border border-surface-300 rounded-xl text-slate-200 text-sm focus:outline-none focus:border-accent transition-colors min-h-[44px]">
+                        <option value="simple">Simple (≤5 campos)</option>
+                        <option value="medium">Medio (6-10 campos)</option>
+                        <option value="complex">Complejo (10+ campos)</option>
+                    </select>
+                </div>
+
+                <div class="mt-4 pt-4 border-t border-surface-300">
+                    <h3 class="text-sm font-semibold text-slate-400 mb-3">Subcolección (Opcional)</h3>
+                    <div class="mb-4">
+                        <label class="block text-slate-400 text-xs font-semibold mb-1">Colección padre</label>
+                        <select id="collection-parent" onchange="toggleSubcollectionFields(!!this.value)" class="w-full px-3 py-3 bg-surface border border-surface-300 rounded-xl text-slate-200 text-sm focus:outline-none focus:border-accent transition-colors min-h-[44px]">
+                            <option value="">Ninguna (Primaria)</option>
+                        </select>
+                    </div>
+                    <div id="subcollection-fields" style="display:none">
+                        <div class="flex flex-col sm:flex-row gap-3">
+                            <div class="flex-1 mb-4">
+                                <label class="block text-slate-400 text-xs font-semibold mb-1">Campo referencia</label>
+                                <input type="text" id="collection-ref-field" placeholder="ej: pedido_id" class="w-full px-3 py-3 bg-surface border border-surface-300 rounded-xl text-slate-200 text-sm focus:outline-none focus:border-accent transition-colors min-h-[44px]">
+                            </div>
+                            <div class="flex-1 mb-4">
+                                <label class="block text-slate-400 text-xs font-semibold mb-1">Campo cálculo total</label>
+                                <input type="text" id="collection-total-field" placeholder="ej: subtotal" class="w-full px-3 py-3 bg-surface border border-surface-300 rounded-xl text-slate-200 text-sm focus:outline-none focus:border-accent transition-colors min-h-[44px]">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-4 pt-4 border-t border-surface-300">
+                    <h3 class="text-sm font-semibold text-slate-400 mb-3">Campos de la Colección</h3>
+                    <div id="collection-fields-editor"></div>
+                    <button class="w-full py-3 bg-surface-50 border border-dashed border-surface-400 rounded-xl text-accent hover:border-accent hover:bg-surface-200 transition-all duration-200 text-sm font-medium mt-2 min-h-[44px]" onclick="addFieldToEditor()">
+                        + Agregar Campo
+                    </button>
+                </div>
+            </div>
+            <div class="flex flex-col-reverse sm:flex-row gap-2.5 sm:justify-end px-5 py-4 border-t border-surface-300 sticky bottom-0 bg-surface-100">
+                <button class="bg-surface-300 hover:bg-surface-400 text-slate-400 px-5 py-3 rounded-xl transition-all duration-200 text-sm min-h-[44px]" onclick="closeCollectionModal()">Cancelar</button>
+                <button class="bg-accent hover:bg-accent-hover text-white font-semibold px-5 py-3 rounded-xl transition-all duration-200 text-sm min-h-[44px]" onclick="saveCollection()">Guardar Colección</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══ MODAL: DOCUMENT (mobile bottom-sheet) ═══ -->
+    <div id="modal-document" class="modal hidden">
+        <div class="bg-surface-100 border border-surface-400 w-full max-w-lg max-h-[92dvh] overflow-y-auto shadow-2xl shadow-black/40 rounded-t-2xl sm:rounded-2xl sm:max-h-[88vh] mt-auto sm:mt-0 sm:mb-0">
+            <div class="flex justify-between items-center px-5 py-4 border-b border-surface-300 sticky top-0 bg-surface-100 z-10">
+                <h3 id="modal-document-title" class="text-lg font-bold text-white">Nuevo Documento</h3>
+                <button class="text-slate-500 hover:text-white transition-colors text-2xl leading-none min-h-[44px] min-w-[44px]" onclick="closeDocumentModal()">&times;</button>
+            </div>
+            <div class="px-5 py-5">
+                <form id="document-form" class="space-y-4"></form>
+            </div>
+            <div class="flex flex-col-reverse sm:flex-row gap-2.5 sm:justify-end px-5 py-4 border-t border-surface-300 sticky bottom-0 bg-surface-100">
+                <button class="bg-surface-300 hover:bg-surface-400 text-slate-400 px-5 py-3 rounded-xl transition-all duration-200 text-sm min-h-[44px]" type="button" onclick="closeDocumentModal()">Cancelar</button>
+                <button class="bg-accent hover:bg-accent-hover text-white font-semibold px-5 py-3 rounded-xl transition-all duration-200 text-sm min-h-[44px]" type="button" onclick="saveDocument()">Guardar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══ FORM STYLES (for dynamic form fields) ═══ -->
+    <style>
+        #document-form .form-group,
+        #collection-fields-editor .form-group,
+        .form-group {
+            margin-bottom: 1rem;
+        }
+        #document-form .form-group label,
+        #collection-fields-editor .form-group label,
+        .form-group label {
+            display: block;
+            color: #94a3b8;
+            font-size: 0.75rem;
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        #document-form input,
+        #document-form select,
+        #document-form textarea,
+        #collection-fields-editor input,
+        #collection-fields-editor select,
+        #collection-fields-editor textarea {
+            width: 100%;
+            padding: 0.75rem 0.8rem;
+            background: #0f1117;
+            border: 1px solid #1e293b;
+            border-radius: 0.75rem;
+            color: #e2e8f0;
+            font-size: 16px;
+            min-height: 44px;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        #document-form input:focus,
+        #document-form select:focus,
+        #document-form textarea:focus,
+        #collection-fields-editor input:focus,
+        #collection-fields-editor select:focus,
+        #collection-fields-editor textarea:focus {
+            outline: none;
+            border-color: #4f8cff;
+            box-shadow: 0 0 0 3px rgba(79, 140, 255, 0.1);
+        }
+        #document-form select option,
+        #collection-fields-editor select option {
+            background: #1a1d2e;
+        }
+        #document-form textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+        .form-row { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+        .form-row .flex-1 { flex: 1; min-width: 140px; }
+        .form-row .flex-2 { flex: 2; min-width: 200px; }
+    </style>
+
+    <!-- Scripts -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+    <script src="firebase-config.js"></script>
+    <script src="app-coldocs.js"></script>
+
+    <!-- Mobile-specific JavaScript enhancements -->
+    <script>
+        // Mobile detection
+        const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+
+        // Ocultar loading screen
+        window.addEventListener('load', function() {
+            document.getElementById('loading-screen')?.classList.add('hidden');
+        });
+
+        // Menú hamburguesa (sidebar en móvil)
+        document.addEventListener('DOMContentLoaded', function() {
+            document.getElementById('mobile-menu-toggle')?.addEventListener('click', function() {
+                document.getElementById('sidebar').classList.toggle('active');
+            });
+
+            // Highlight the toolbar button matching the view active on load
+            const initialBtn = document.querySelector('.toolbar-btn[data-view="dashboard"]');
+            if (initialBtn) initialBtn.classList.add('active');
+
+            // Enhanced form validation for mobile
+            const inputs = document.querySelectorAll('input, select, textarea');
+            inputs.forEach(input => {
+                input.addEventListener('input', function() {
+                    this.setAttribute('data-dirty', 'true');
+                });
+                input.addEventListener('blur', function() {
+                    if (this.value && this.dataset.dirty) {
+                        this.classList.add('has-value');
+                    }
+                });
+            });
+        });
+
+        // Toolbar móvil: activar botón correspondiente
+        function goToView(view) {
+            switchView(view);
+            document.querySelectorAll('.toolbar-btn').forEach(btn => {
+                const active = btn.getAttribute('onclick') && btn.getAttribute('onclick').includes("'" + view + "'");
+                btn.classList.toggle('active', active);
+                btn.classList.toggle('text-accent', active);
+                btn.classList.toggle('text-slate-400', !active);
+            });
+        }
+
+        // Búsqueda en tablas de documentos
+        function filtrarTablaDocs() {
+            const term = document.getElementById('search-document').value.toLowerCase().trim();
+            document.querySelectorAll('#document-table-wrap tr[data-row]').forEach(r => {
+                r.style.display = r.innerText.toLowerCase().includes(term) ? '' : 'none';
+            });
+        }
+
+        // Refresh button re-renders whatever view is currently active
+        document.getElementById('mobile-refresh')?.addEventListener('click', function() {
+            if (typeof currentView !== 'undefined' && currentView) {
+                switchView(currentView);
+            }
+        });
+    </script>
+</body>
+</html>
